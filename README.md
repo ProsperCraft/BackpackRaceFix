@@ -64,3 +64,5 @@ This is a targeted crash workaround, not a general inventory thread-safety fix.
 
 - [Hydrate-or-Diedrate PR #190](https://github.com/Chronolegionnaire/HydrateOrDiedrate/pull/190)
 - [Vintage Story API PR #95](https://github.com/anegostudios/vsapi/pull/95)
+
+**For the Vintage Story developers** — Anego Studios and the original game authors may [reuse any of our own code in the game](UPSTREAM-PERMISSION.md), including in commercial releases.
