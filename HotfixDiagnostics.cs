@@ -24,7 +24,7 @@ internal static class HotfixDiagnostics
 
     internal sealed record ReloadCall(long Id, int Thread, int Before, long Started);
 
-    public static void Start(ILogger log)
+    public static void Start(ILogger log, string version)
     {
         lock (Gate)
         {
@@ -32,8 +32,10 @@ internal static class HotfixDiagnostics
             startupThread = Environment.CurrentManagedThreadId;
             Reports.Clear();
         }
-        Report("startup", "Hotfix 1.1.3 active, including backpack GUI and item-placement null-slot guards. startupThread is a reference, not proof of main-thread identity. Rate limit: one report per category per 30 seconds; totals include suppressed reports.", null);
+        log.Notification("[Backpack Race Fix] {0} active. Problems are reported at most once per kind every 30 seconds.", version);
     }
+
+    public static void Stop() { lock (Gate) logger = null; }
 
     public static void ReloadPrefix(BagInventory __instance, out ReloadCall? __state)
     {
@@ -44,7 +46,8 @@ internal static class HotfixDiagnostics
                 __instance.Count, Environment.TickCount64);
             lock (Gate) Histories.GetOrCreateValue(__instance).Active.Add(call.Id, call);
             __state = call;
-            Report(call.Thread == startupThread ? "reload-startup-thread" : "reload-other-thread",
+            // A reload on the main thread is normal and frequent. Only one from another thread is worth a report.
+            if (call.Thread != startupThread) Report("reload-other-thread",
                 () => $"Reload begin bag={RuntimeHelpers.GetHashCode(__instance)} {call}\n{Describe(__instance)}\n{Environment.StackTrace}", null);
         }
         catch { /* Diagnostics must not change game behavior. */ }
@@ -74,7 +77,7 @@ internal static class HotfixDiagnostics
         try
         {
             Report("bag-index", $"Suppressed invalid index={slotId}; countNow={bag.Count}; bag={RuntimeHelpers.GetHashCode(bag)}\n{Describe(bag)}\n" +
-                $"Patch owners: inner={Owners(typeof(BagInventory), "Item")}; outerItem={Owners(typeof(InventoryPlayerBackpacks), "Item")}; outerCount={Owners(typeof(InventoryPlayerBackpacks), "Count")}", exception);
+                $"Patch owners: inner={Owners(typeof(BagInventory), "Item")}; outerItem={Owners(typeof(InventoryPlayerBackpacks), "Item")}; outerCount={Owners(typeof(InventoryPlayerBackpacks), "Count")}\nCaller: {Environment.StackTrace}", exception);
         }
         catch { }
     }
@@ -97,7 +100,8 @@ internal static class HotfixDiagnostics
     public static void Report(string category, string detail, Exception? exception)
         => Report(category, () => detail, exception);
 
-    private static void Report(string category, Func<string> detail, Exception? exception)
+    // The text is only built when the report is really written: these run in the slot lookup.
+    public static void Report(string category, Func<string> detail, Exception? exception = null)
     {
         try
         {

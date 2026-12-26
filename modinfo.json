@@ -3,9 +3,11 @@
   "modid": "backpackracefix",
   "name": "Backpack Race Fix",
   "authors": ["ProsperCraft"],
-  "description": "Client compatibility fixes for backpack inventory races, Hydrate-or-Diedrate encumbrance scans, duplicate Vintage Rift patches, and login-time GUI teardown.",
-  "version": "1.1.4",
-  "side": "client",
+  "description": "Stops backpack crashes and keeps the extra XSkills backpack slots visible and working.",
+  "version": "1.2.2",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": false,
   "dependencies": {
     "game": "1.22.7"
   }
